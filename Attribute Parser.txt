@@ -1,0 +1,113 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    
+    int N, Q;
+    if (!(cin >> N >> Q)) return 0;
+    string line;
+    getline(cin, line); // consume endline after Q
+
+    unordered_map<string,string> mp;
+    vector<string> path; // current nested tag path
+
+    for (int i = 0; i < N; ++i) {
+        getline(cin, line);
+        if (line.empty()) { --i; continue; } // skip blank lines safely
+
+        // Closing tag?
+        if (line.size() >= 2 && line[1] == '/') {
+            // format: </tag>
+            if (!path.empty()) path.pop_back();
+            continue;
+        }
+
+        // It's an opening tag. Clean '>' at the end so tokens are simpler.
+        // Remove the leading '<' and the trailing '>' if present.
+        if (line.front() == '<') line.erase(line.begin());
+        if (!line.empty() && line.back() == '>') line.pop_back();
+
+        // Now tokenize by spaces. Example tokens:
+        // ["tag1", "attr1", "=", "\"value1\"", "attr2", "=", "\"value2\""]
+        // Use istringstream to split.
+        istringstream iss(line);
+        vector<string> tokens;
+        string tok;
+        while (iss >> tok) tokens.push_back(tok);
+
+        if (tokens.empty()) continue;
+
+        // first token is tag name
+        string tagName = tokens[0];
+        path.push_back(tagName);
+
+        // construct full path like tag1.tag2
+        string fullTag;
+        for (size_t p = 0; p < path.size(); ++p) {
+            if (p) fullTag += ".";
+            fullTag += path[p];
+        }
+
+        // parse attributes: they appear as triplets attrName, "=", "\"value\"" (value may still have quotes)
+        for (size_t idx = 1; idx + 2 < tokens.size(); idx += 3) {
+            string attr = tokens[idx];
+            string equalSign = tokens[idx + 1];
+            string valueToken = tokens[idx + 2];
+
+            // defensive checks (if input slightly different, try to realign)
+            if (equalSign != "=") {
+                // try to find '=' forward
+                size_t j = idx + 1;
+                while (j < tokens.size() && tokens[j] != "=") ++j;
+                if (j >= tokens.size()) break;
+                // shift idx to j-1 so that attr==tokens[idx], tokens[j]=="=", value==tokens[j+1]
+                if (j + 1 < tokens.size()) {
+                    equalSign = tokens[j];
+                    valueToken = tokens[j+1];
+                    idx = j - 1; // loop will add +3 at end
+                } else break;
+            }
+
+            // valueToken might be like "\"Hello\"" or "\"Hello\">", clean quotes and any trailing '>'
+            // remove any trailing '>' that could remain
+            if (!valueToken.empty() && valueToken.back() == '>') valueToken.pop_back();
+
+            // remove enclosing quotes if present
+            if (!valueToken.empty() && valueToken.front() == '\"') valueToken.erase(valueToken.begin());
+            if (!valueToken.empty() && valueToken.back() == '\"') valueToken.pop_back();
+
+            string key = fullTag + "~" + attr;
+            mp[key] = valueToken;
+        }
+    }
+
+    // answer queries
+    for (int qi = 0; qi < Q; ++qi) {
+        string query;
+        getline(cin, query);
+        if (query.size() == 0) { --qi; continue; } // skip blank lines
+        auto it = mp.find(query);
+        if (it == mp.end()) cout << "Not Found!" << '\n';
+        else cout << it->second << '\n';
+    }
+
+    return 0;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
